@@ -13,7 +13,7 @@ Source: https://github.com/TekiDeki/Color-Contrast-Checker
 - Pick colors with native color picker or enter HEX values
 - Swap foreground and background with one click
 - Dark / light theme toggle
-- Works offline — everything runs in your browser
+- Works offline - everything runs in your browser
 - No upload, no server, no tracking
 
 ## Usage
