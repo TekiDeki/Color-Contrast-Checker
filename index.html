@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Color Contrast Checker - TekiDeki</title>
+<meta name="description" content="Check WCAG contrast ratio between two colors. Single file, offline, no upload.">
+<meta name="color-scheme" content="dark light">
+<style>
+  :root { --bg: #0b0f19; --fg: #e5e7eb; --muted: #94a3b8; --accent: #38bdf8; --card: #111827; --border: #1f2937; --ok: #22c55e; --err: #f87171; --input: #1f2937; }
+  .light { --bg: #f8fafc; --fg: #0f172a; --muted: #475569; --accent: #0ea5e9; --card: #ffffff; --border: #cbd5e1; --ok: #15803d; --err: #dc2626; --input: #ffffff; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--fg); font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; min-height: 100vh; }
+  body { line-height: 1.5; }
+  a { color: var(--accent); text-decoration: underline; text-underline-offset: 2px; }
+  header { padding: 1.5rem 1rem; border-bottom: 1px solid var(--border); background: var(--card); position: sticky; top: 0; z-index: 10; }
+  .header-inner { max-width: 900px; margin: 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  h1 { margin: 0; font-size: 1.125rem; letter-spacing: -0.01em; }
+  .subtitle { color: var(--muted); font-size: 0.875rem; margin-top: 0.125rem; }
+  .controls { display: flex; align-items: center; gap: 0.5rem; margin-left: auto; flex-wrap: wrap; }
+  .theme-toggle { background: none; border: 1px solid var(--border); color: var(--fg); padding: 0.4rem 0.6rem; border-radius: 0.5rem; cursor: pointer; font-size: 0.875rem; }
+  .theme-toggle:hover { background: var(--border); }
+  main { max-width: 900px; margin: 0 auto; padding: 1.5rem 1rem; display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; align-items: start; }
+  @media (max-width: 700px) { main { grid-template-columns: 1fr; } }
+  .color-pair { display: flex; gap: 0.5rem; }
+  .color-well { flex: 1; height: 120px; border-radius: 0.625rem; border: 2px solid var(--border); cursor: pointer; position: relative; }
+  .color-well input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; margin: 0; }
+  .color-well .label { position: absolute; bottom: 0.5rem; left: 0.5rem; right: 0.5rem; font-size: 0.75rem; color: rgba(255,255,255,0.9); text-shadow: 0 1px 2px rgba(0,0,0,0.8); background: rgba(0,0,0,0.4); padding: 0.125rem 0.375rem; border-radius: 0.25rem; }
+  .form-group { margin-bottom: 1rem; }
+  .form-group label { display: block; font-size: 0.875rem; color: var(--muted); margin-bottom: 0.375rem; font-weight: 500; }
+  .form-group input { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 0.9375rem; background: var(--input); color: var(--fg); border: 1px solid var(--border); border-radius: 0.625rem; padding: 0.625rem 0.875rem; outline: none; }
+  .form-group input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(56,189,248,0.2); }
+  .form-group input.invalid { border-color: var(--err); }
+  .result { grid-column: 1 / -1; background: var(--card); border: 1px solid var(--border); border-radius: 0.625rem; padding: 1rem; margin-top: 0.5rem; }
+  .result h2 { margin: 0 0 0.75rem 0; font-size: 1rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
+  .ratio { font-size: 2.5rem; font-weight: 700; margin: 0.5rem 0; }
+  .ratio.ok { color: var(--ok); }
+  .ratio.err { color: var(--err); }
+  .levels { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0.5rem; margin-top: 1rem; }
+  .level { background: var(--input); border: 1px solid var(--border); border-radius: 0.5rem; padding: 0.5rem 0.75rem; font-size: 0.875rem; }
+  .level.pass { border-left: 3px solid var(--ok); }
+  .level.fail { border-left: 3px solid var(--err); }
+  .btn-row { grid-column: 1 / -1; display: flex; gap: 0.5rem; flex-wrap: wrap; margin-top: 1rem; }
+  button { background: var(--accent); color: #000; border: none; padding: 0.625rem 1rem; border-radius: 0.625rem; font-weight: 600; cursor: pointer; font-size: 0.9375rem; }
+  button:hover { opacity: 0.9; }
+  button:disabled { opacity: 0.5; cursor: not-allowed; }
+  button.secondary { background: var(--border); color: var(--fg); }
+  footer { grid-column: 1 / -1; margin-top: 1.5rem; padding-top: 1rem; border-top: 1px solid var(--border); color: var(--muted); font-size: 0.75rem; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+  .hint { font-size: 0.8125rem; color: var(--muted); margin-top: 0.25rem; grid-column: 1 / -1; }
+</style>
+</head>
+<body>
+  <header>
+    <div class="header-inner">
+      <div>
+        <h1>Color Contrast Checker</h1>
+        <div class="subtitle">Check WCAG contrast ratio between foreground and background colors - no upload, no server.</div>
+      </div>
+      <div class="controls">
+        <button class="theme-toggle" id="themeToggle" aria-label="Toggle theme">&#9728;</button>
+      </div>
+    </div>
+  </header>
+  <main>
+    <div>
+      <div class="color-pair">
+        <div class="color-well" id="wellFg" style="background:#ffffff;">
+          <input type="color" id="colorFg" value="#ffffff">
+          <div class="label">Foreground</div>
+        </div>
+        <div class="color-well" id="wellBg" style="background:#000000;">
+          <input type="color" id="colorBg" value="#000000">
+          <div class="label">Background</div>
+        </div>
+      </div>
+      <div class="form-group">
+        <label>Foreground (HEX)</label>
+        <input type="text" id="hexFg" value="#FFFFFF" maxlength="7">
+      </div>
+      <div class="form-group">
+        <label>Background (HEX)</label>
+        <input type="text" id="hexBg" value="#000000" maxlength="7">
+      </div>
+      <div class="hint">Enter HEX values or click the color wells to pick colors.</div>
+    </div>
+    <div>
+      <div class="result">
+        <h2>Contrast ratio</h2>
+        <div class="ratio" id="ratio">-</div>
+        <div class="levels">
+          <div class="level" id="levelA">WCAG AA - <span id="levelAText">-</span></div>
+          <div class="level" id="levelAA">WCAG AAA - <span id="levelAText">-</span></div>
+          <div class="level" id="levelAALarge">WCAG AA Large - <span id="levelAALargeText">-</span></div>
+          <div class="level" id="levelAAALarge">WCAG AAA Large - <span id="levelAAALargeText">-</span></div>
+        </div>
+        <div class="btn-row">
+          <button id="swapBtn">Swap colors</button>
+          <button class="secondary" id="clearBtn">Clear</button>
+        </div>
+      </div>
+    </div>
+  </main>
+  <footer>
+    <div>TekiDeki - small, fast web tools. Privacy first.</div>
+    <div style="margin-left:auto;">
+      <a href="https://paypal.me/TekiDeki" target="_blank" rel="noopener">Sponsor</a>
+    </div>
+  </footer>
+
+<script>
+(function() {
+  'use strict';
+
+  var colorFg = document.getElementById('colorFg');
+  var colorBg = document.getElementById('colorBg');
+  var hexFg = document.getElementById('hexFg');
+  var hexBg = document.getElementById('hexBg');
+  var wellFg = document.getElementById('wellFg');
+  var wellBg = document.getElementById('wellBg');
+  var ratioEl = document.getElementById('ratio');
+
+  function hexToRgb(hex) {
+    var result = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex);
+    return result ? {
+      r: parseInt(result[1], 16),
+      g: parseInt(result[2], 16),
+      b: parseInt(result[3], 16)
+    } : null;
+  }
+
+  function getLuminance(r, g, b) {
+    var a = [r, g, b].map(function(v) {
+      v /= 255;
+      return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * a[0] + 0.7152 * a[1] + 0.0722 * a[2];
+  }
+
+  function getContrast(l1, l2) {
+    var light = Math.max(l1, l2);
+    var dark = Math.min(l1, l2);
+    return (light + 0.05) / (dark + 0.05);
+  }
+
+  function update() {
+    var fg = hexFg.value.trim();
+    var bg = hexBg.value.trim();
+
+    if (!/^#[0-9A-F]{6}$/i.test(fg)) {
+      hexFg.className = 'invalid';
+      return;
+    }
+    if (!/^#[0-9A-F]{6}$/i.test(bg)) {
+      hexBg.className = 'invalid';
+      return;
+    }
+
+    hexFg.className = '';
+    hexBg.className = '';
+
+    colorFg.value = fg.toUpperCase();
+    colorBg.value = bg.toUpperCase();
+    wellFg.style.background = fg;
+    wellBg.style.background = bg;
+
+    var rgbFg = hexToRgb(fg);
+    var rgbBg = hexToRgb(bg);
+    var lumFg = getLuminance(rgbFg.r, rgbFg.g, rgbFg.b);
+    var lumBg = getLuminance(rgbBg.r, rgbBg.g, rgbBg.b);
+    var ratio = getContrast(lumFg, lumBg);
+
+    ratioEl.textContent = ratio.toFixed(2) + ':1';
+    ratioEl.className = 'ratio ' + (ratio >= 4.5 ? 'ok' : 'err');
+
+    updateLevel('levelA', 'levelAText', ratio, 4.5, 'AA normal text');
+    updateLevel('levelAA', 'levelAAText', ratio, 7, 'AAA normal text');
+    updateLevel('levelAALarge', 'levelAALargeText', ratio, 3, 'AA large text');
+    updateLevel('levelAAALarge', 'levelAAALargeText', ratio, 4.5, 'AAA large text');
+  }
+
+  function updateLevel(id, textId, ratio, threshold, label) {
+    var el = document.getElementById(id);
+    var textEl = document.getElementById(textId);
+    var pass = ratio >= threshold;
+    el.className = 'level ' + (pass ? 'pass' : 'fail');
+    textEl.textContent = (pass ? 'PASS' : 'FAIL') + ' - ' + label + ' (' + threshold + ':1)';
+  }
+
+  function swap() {
+    var tmp = hexFg.value;
+    hexFg.value = hexBg.value;
+    hexBg.value = tmp;
+    update();
+  }
+
+  function clear() {
+    hexFg.value = '#FFFFFF';
+    hexBg.value = '#000000';
+    update();
+  }
+
+  colorFg.addEventListener('input', function() { hexFg.value = this.value.toUpperCase(); update(); });
+  colorBg.addEventListener('input', function() { hexBg.value = this.value.toUpperCase(); update(); });
+  hexFg.addEventListener('input', update);
+  hexBg.addEventListener('input', update);
+  document.getElementById('swapBtn').addEventListener('click', swap);
+  document.getElementById('clearBtn').addEventListener('click', clear);
+  document.getElementById('themeToggle').addEventListener('click', function() {
+    document.documentElement.classList.toggle('light');
+  });
+
+  update();
+})();
+</script>
+</body>
+</html>
